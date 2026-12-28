@@ -1,0 +1,11 @@
+@pos_api_HostAddress = http://localhost:5027
+
+GET {{pos_api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{pos_api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
