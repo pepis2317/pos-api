@@ -28,6 +28,9 @@ namespace pos_api.Models
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<Unit> Units { get; set; }
         public DbSet<UnitPricing> UnitPricings { get; set; }
+        public DbSet<User> Users { get; set; }
+        public DbSet<UserGroup> UserGroups { get; set; }
+        public DbSet<UserAccess> UserAccesses { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -392,6 +395,37 @@ namespace pos_api.Models
             modelBuilder.Entity<UnitPricing>(entity => entity.Property(u => u.PricingType));
 
             modelBuilder.Entity<SinglePricing>();
+
+            modelBuilder.Entity<User>(entity =>
+            {
+                entity.HasKey(u => u.Id);
+                entity.HasIndex(u => u.Name).IsUnique();
+                entity.Property(u => u.PasswordHash).HasMaxLength(255);
+                entity
+                    .HasOne(u => u.UserGroup)
+                    .WithMany()
+                    .HasForeignKey(u => u.UserGroupId)
+                    .IsRequired()
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity
+                    .HasOne(u => u.Department)
+                    .WithMany()
+                    .HasForeignKey(u => u.DepartmentId)
+                    .IsRequired(false)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<UserGroup>(entity =>
+            {
+                entity.HasKey(g => g.Id);
+                entity.Property(g => g.Name).HasMaxLength(32);
+            });
+
+            modelBuilder.Entity<UserAccess>(entity =>
+            {
+                entity.HasKey(a => new { a.UserGroupId, a.AccessModule });
+                entity.Property(a => a.AccessModule).HasConversion<string>().HasMaxLength(32);
+            });
         }
     }
 }

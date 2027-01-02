@@ -1,0 +1,13 @@
+using Mediator;
+
+namespace pos_api.Dtos.Users
+{
+    public class CreateUserRequest : IRequest<GenericResponse>
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public int UserGroupId { get; set; }
+        public bool LimitDepartmentAccess { get; set; }
+        public int? DepartmentId { get; set; }
+    }
+}

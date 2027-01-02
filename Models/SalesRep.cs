@@ -22,5 +22,7 @@ namespace pos_api.Models
         public CommissionSystem CommissionSystem { get; set; }
         public int CommissionPercentage { get; set; }
         public decimal CommissionAmount { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? UpdatedAt { get; set; }
     }
 }

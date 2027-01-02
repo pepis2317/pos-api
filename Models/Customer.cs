@@ -49,5 +49,7 @@ namespace pos_api.Models
         public CustomerTaxValueSource CustomerTaxValueSource { get; set; }
         public TaxType? TaxType { get; set; }
         public int TaxValue { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? UpdatedAt { get; set; }
     }
 }

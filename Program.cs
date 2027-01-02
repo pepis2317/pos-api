@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using pos_api.Models;
 using pos_api.Services;
@@ -16,13 +18,44 @@ builder.Services.AddDbContext<PosDbContext>(options =>
 var redisConnection = builder.Configuration.GetConnectionString("RedisConnection")
     ?? throw new InvalidOperationException("Connection string 'RedisConnection' is missing");
 
-builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
-{
-    var options = ConfigurationOptions.Parse(redisConnection);
-    return ConnectionMultiplexer.Connect(options);
-});
+var redis = ConnectionMultiplexer.Connect(redisConnection);
+builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 
+builder
+    .Services.AddDataProtection()
+    .SetApplicationName("pos-api")
+    .PersistKeysToStackExchangeRedis(redis, "DataProtection-Keys");
+
+builder.Services.AddSingleton<ITicketStore, RedisTicketStore>();
 builder.Services.AddSingleton<ICacheService, CacheService>();
+
+builder
+    .Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        o.Cookie.SameSite = SameSiteMode.Lax;
+
+        o.Events.OnRedirectToLogin = ctx =>
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        o.Events.OnRedirectToAccessDenied = ctx =>
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    });
+
+builder
+    .Services.AddOptions<CookieAuthenticationOptions>(
+        CookieAuthenticationDefaults.AuthenticationScheme
+    )
+    .Configure<ITicketStore>((o, store) => o.SessionStore = store);
+
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -33,6 +66,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 
